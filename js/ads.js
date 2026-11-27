@@ -13,9 +13,14 @@ const TEST_UNITS = { ios: 'ca-app-pub-3940256099942544/1712485313', android: 'ca
 // team plays on must be added in AdMob > Settings > Test devices: AdMob then sends that phone test ads automatically.
 // Setting this to false makes every phone show Google's test ads (they pay nothing): never ship a store build that way.
 const LIVE_ADS = true;
-const TESTING = !LIVE_ADS || /[?&]testads=1/.test(location.search);
+// Team phones: the "Test ads" switch in Profile > Settings (shown only to DEV_PIDS) swaps in Google's test units on
+// that phone, so the team never watches its own live ads (invalid traffic). Test ads always load.
+export const DEV_PIDS = [29373]; // GoDly (Andy)
+const testSwitch = () => { try { return JSON.parse(localStorage.getItem('wb-settings') || '{}').testAds === true; } catch { return false; } };
+const testing = () => !LIVE_ADS || /[?&]testads=1/.test(location.search) || testSwitch();
+const TESTING = testing();
 
-const unit = () => (TESTING ? TEST_UNITS[PLATFORM] : UNITS[PLATFORM]) || null;
+const unit = () => (testing() ? TEST_UNITS[PLATFORM] : UNITS[PLATFORM]) || null;
 // The game ships as plain files with no bundler, so @capacitor/core's registerPlugin is not on the page.
 // The native bridge itself (nativePromise / addListener) is always there in the app, and is all we need.
 export const adsSupported = () => NATIVE && !!unit() && !!(C && (C.registerPlugin || C.nativePromise));
@@ -72,7 +77,7 @@ export async function playRewarded() {
     let loaded = false;
     for (let tryNo = 0; tryNo < 2 && !loaded; tryNo++) {
       if (tryNo) await new Promise((r) => setTimeout(r, 1500));
-      try { await a.prepareRewardVideoAd({ adId: unit(), isTesting: TESTING }); loaded = true; }
+      try { await a.prepareRewardVideoAd({ adId: unit(), isTesting: testing() }); loaded = true; }
       catch (e) { if (!why) why = (e && (e.message || e.code)) || String(e); }
     }
     if (!loaded) throw new Error(why ? `Google says: ${why}` : 'Ad failed to load.');

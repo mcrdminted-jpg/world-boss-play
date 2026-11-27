@@ -11,6 +11,7 @@ import { bossName } from '../shared/boss-names.js';
 import { bossType } from '../shared/combat.js';
 import { ago } from './dom.js';
 import { getSetting, setSetting, sfx } from './sfx.js';
+import { DEV_PIDS } from './ads.js';
 
 // Hold to confirm (about a second, with a filling ring) instead of an "Are you sure?" dialog.
 function holdButton(label, action) {
@@ -147,6 +148,8 @@ export function createProfile(api, refresh, goBoards) {
       h('div', { class: 'card' }, h('h2', null, 'Settings'),
         slide('Sound effects', 'sound', (v) => { if (v) sfx.coin(); }),
         slide('Vibration', 'vibration'),
+        // Team only: Google's test ads on this phone (keeps the AdMob account safe from our own views).
+        DEV_PIDS.includes(p.pid) ? slide('Test ads (team phone)', 'testAds', (v) => toast(v ? 'This phone now plays Google test ads.' : 'This phone now plays real ads.')) : null,
         h('a', { class: 'plink', href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Privacy policy')),
       h('div', { class: 'card danger' }, h('h2', null, 'Delete account'),
         h('p', { class: 'muted', style: 'font-size:13px;margin:0 0 10px' }, 'Deletes your player, progress, gems and coins from the server for good. Bosses you hit keep their HP. Hold the button to confirm.'),

@@ -852,3 +852,9 @@ button.ach { color: inherit; font: inherit; cursor: pointer; }
 .sb .sb-switch { width: auto; flex: none; gap: 8px; padding: 0; border: 0; font-size: 12.5px; font-weight: 800; }
 .stage.state-mode { --glow: #37c8ff; --glow2: #2a6bff; }
 .stage.state-mode .art { filter: hue-rotate(150deg) saturate(1.15); }
+
+/* Leaderboard: Last boss summary */
+.lb-boss { padding: 10px 12px 12px; margin: 0 0 6px; border-bottom: 1px solid #ffffff14; display: grid; gap: 4px; }
+.lb-boss-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lb-boss-top b { font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-boss small { color: var(--muted); font-size: 12.5px; }

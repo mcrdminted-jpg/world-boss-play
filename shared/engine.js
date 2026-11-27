@@ -570,12 +570,15 @@ export function setProfile(w, id, { name, country, state } = {}, now = Date.now(
   return { ok: true };
 }
 
-// scope: world | country | state. period: current | all.
+// scope: world | country | state. period: current | last | all.
+// last = the most recent finished World Boss (defeated or escaped; State Bosses never count). Mirrors 0025.
+const lastBoss = (w) => [...w.attempts].reverse().find((x) => (x.status === 'defeated' || x.status === 'failed') && x.kind !== 'state') || null;
 export function leaderboard(w, id, scope, period) {
   const me = w.players.get(id);
+  const fight = period === 'last' ? lastBoss(w) : w.active;
   let rows = [];
-  if (period === 'current') {
-    for (const [pid, c] of w.active.contributions) rows.push({ p: w.players.get(pid), damage: c.damage });
+  if (period !== 'all') {
+    if (fight) for (const [pid, c] of fight.contributions) if (c.damage > 0n) rows.push({ p: w.players.get(pid), damage: c.damage });
   } else {
     for (const p of w.players.values()) if (p.totalDamage > 0n) rows.push({ p, damage: p.totalDamage });
   }
@@ -588,10 +591,15 @@ export function leaderboard(w, id, scope, period) {
   rows.sort((x, y) => (x.damage === y.damage ? 0 : x.damage > y.damage ? -1 : 1));
   const ranked = rows.map((r, i) => ({
     rank: i + 1, id: r.p.id, pid: r.p.pid, name: r.p.name, damage: r.damage.toString(), me: r.p.id === id,
-    badge: badgeOf(w, r.p), share: period === 'current' ? shareOf(w, w.active, r.p.id) : null,
+    badge: badgeOf(w, r.p), share: period !== 'all' ? shareOf(w, fight, r.p.id) : null,
   }));
   const mine = ranked.find((r) => r.me) || null;
-  return { scope, period, total: ranked.length, top: ranked.slice(0, w.config.leaderboardSize), me: mine };
+  const boss = period === 'last' && fight ? {
+    label: fight.label, status: fight.status, maxHp: fight.maxHp.toString(), damage: fight.damage.toString(), attacks: fight.attacks,
+    endedAt: fight.endedAt, fighters: [...fight.contributions.values()].filter((c) => c.damage > 0n).length,
+    finalBlow: fight.finalBlowBy ? w.players.get(fight.finalBlowBy)?.name || null : null,
+  } : null;
+  return { scope, period, boss, total: ranked.length, top: ranked.slice(0, w.config.leaderboardSize), me: mine };
 }
 
 // What a player sees of the State Boss in their own region.
